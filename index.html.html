@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кібербезпека: Симуляція</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07090f;
+    --surface: #0c0f18;
+    --surface2: #121828;
+    --surface3: #192135;
+    --border: #1e2d42;
+    --border2: #253650;
+    --accent: #3b82f6;
+    --accent-dim: #3b82f614;
+    --accent-glow: #3b82f640;
+    --green: #10b981;
+    --green-dim: #10b98112;
+    --green-glow: #10b98140;
+    --red: #ef4444;
+    --red-dim: #ef444412;
+    --red-glow: #ef444440;
+    --amber: #f59e0b;
+    --amber-dim: #f59e0b12;
+    --purple: #8b5cf6;
+    --purple-dim: #8b5cf614;
+    --text: #e2e8f0;
+    --text2: #64748b;
+    --text3: #334155;
+    --phone-w: 360px;
+    --r: 14px;
+    --r-sm: 8px;
+    --r-lg: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 70% 50% at 15% -5%, #3b82f606 0%, transparent 55%),
+      radial-gradient(ellipse 50% 40% at 85% 105%, #8b5cf606 0%, transparent 55%);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    text-align: center;
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 440px;
+  }
+  .header-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: 0.7;
+    border: 1px solid var(--accent-dim);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 2px;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .header h1 em {
+    color: var(--accent);
+    font-style: normal;
+  }
+  .header-sub {
+    color: var(--text2);
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── HUD ── */
+  .hud {
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    visibility: hidden;
+  }
+  .hud-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 20px;
+    padding: 3px 10px;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  .score-chips { display: flex; gap: 6px; }
+  .score-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+  }
+  .dot { width: 5px; height: 5px; border-radius: 50%; }
+  .dot-g { background: var(--green); box-shadow: 0 0 5px var(--green-glow); }
+  .dot-r { background: var(--red);   box-shadow: 0 0 5px var(--red-glow); }
+
+  .prog-row { display: flex; align-items: center; gap: 8px; }
+  .prog-bar { flex: 1; height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; }
+  .prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 1px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .prog-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  /* ── PHONE ── */
+  .phone-outer {
+    width: var(--phone-w);
+    background: #05070d;
+    border-radius: 44px;
+    padding: 10px;
+    box-shadow:
+      0 0 0 1px #192030,
+      0 0 0 2px #0c1020,
+      0 48px 120px rgba(0,0,0,0.9),
+      0 0 80px rgba(59,130,246,0.03),
+      inset 0 1px 0 rgba(255,255,255,0.03);
+    position: relative;
+  }
+  .phone-notch {
+    width: 80px; height: 22px;
+    background: #05070d;
+    border-radius: 0 0 14px 14px;
+    margin: 0 auto 6px;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .notch-dot { width: 7px; height: 7px; border-radius: 50%; background: #0c1020; }
+  .notch-bar { width: 32px; height: 3px; border-radius: 2px; background: #0c1020; }
+
+  .phone-screen {
+    background: var(--surface);
+    border-radius: 34px;
+    overflow: hidden;
+    min-height: 660px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+  }
+
+  /* ── STATUS BAR ── */
+  .sbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 16px 3px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text2);
+    flex-shrink: 0;
+  }
+
+  /* ── APP HEADER ── */
+  .aheader {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .aicon {
+    width: 32px; height: 32px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .aname { font-size: 13px; font-weight: 600; }
+  .asub  { font-size: 10px; color: var(--text3); font-family: 'JetBrains Mono', monospace; margin-top: 1px; }
+
+  /* ── SCENE ── */
+  .scene {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 12px 11px;
+    gap: 8px;
+    scroll-behavior: smooth;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+  /* ── BUBBLES ── */
+  .msg-row { display: flex; gap: 7px; align-items: flex-end; }
+  .msg-row.right { flex-direction: row-reverse; }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0;
+  }
+  .bubble {
+    max-width: 82%;
+    padding: 9px 12px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    word-break: break-word;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .bubble.them {
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-bottom-left-radius: 4px;
+    color: var(--text);
+  }
+  .bubble.me {
+    background: linear-gradient(135deg, #1e3a5f, #162d4a);
+    border: 1px solid rgba(59,130,246,0.25);
+    border-bottom-right-radius: 4px;
+    color: var(--text);
+  }
+  .bubble.system {
+    background: transparent;
+    border: 1px dashed var(--border2);
+    color: var(--text3);
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    border-radius: 7px;
+    text-align: center;
+    align-self: center;
+    max-width: 94%;
+    padding: 6px 11px;
+  }
+  .btime {
+    font-size: 9px; color: var(--text3);
+    margin-top: 3px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── CARDS ── */
+  .link-card {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--r-sm);
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .link-card .lc-title { font-weight: 600; font-size: 13px; }
+  .link-card .lc-url { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 10px; word-break: break-all; margin-top: 3px; }
+  .link-card .lc-warn { color: var(--amber); font-size: 11px; margin-top: 5px; font-family: 'JetBrains Mono', monospace; }
+
+  .file-card {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--r-sm);
+    padding: 10px 13px;
+    display: flex; align-items: center; gap: 11px; font-size: 13px;
+  }
+  .file-icon { font-size: 24px; }
+  .file-name { font-weight: 600; font-size: 13px; }
+  .file-size { color: var(--text3); font-size: 10px; font-family: 'JetBrains Mono', monospace; }
+
+  .call-card {
+    background: linear-gradient(135deg, var(--surface2), var(--surface3));
+    border: 1px solid var(--border2);
+    border-radius: var(--r-lg);
+    padding: 18px 14px;
+    text-align: center;
+  }
+  .call-card .ce { font-size: 38px; margin-bottom: 8px; }
+  .call-card .cn { font-size: 16px; font-weight: 700; }
+  .call-card .cs { color: var(--text2); font-size: 11px; margin-top: 3px; font-family: 'JetBrains Mono', monospace; }
+
+  .info-box {
+    background: var(--amber-dim);
+    border: 1px solid rgba(245,158,11,0.22);
+    border-radius: var(--r-sm);
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--amber);
+    line-height: 1.55;
+  }
+
+  .verify-card {
+    background: linear-gradient(135deg, #130a22, #0d1628);
+    border: 1px solid rgba(139,92,246,0.28);
+    border-radius: var(--r-sm);
+    padding: 11px 13px;
+    font-size: 13px;
+  }
+  .verify-card .vt { font-weight: 700; font-size: 13px; margin-bottom: 5px; color: #a78bfa; }
+  .verify-card .vs { color: var(--text2); line-height: 1.55; }
+
+  /* ── REVEAL CARD (новий тип — доп інфа при виборі варіанту) ── */
+  .reveal-card {
+    background: linear-gradient(135deg, #0a1f12, #0d1628);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: var(--r-sm);
+    padding: 11px 13px;
+    font-size: 13px;
+    animation: fadeUp 0.3s ease;
+  }
+  .reveal-card .rt { font-weight: 700; font-size: 13px; margin-bottom: 5px; color: var(--green); }
+  .reveal-card .rs { color: var(--text); line-height: 1.6; }
+
+  .sit-label {
+    background: var(--accent-dim);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 9px;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    align-self: flex-start;
+  }
+
+  /* ── CHOICES ── */
+  .choices {
+    flex-shrink: 0;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .choices-lbl {
+    font-size: 9px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 1px;
+  }
+  .choice-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--r-sm);
+    padding: 11px 13px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    line-height: 1.5;
+  }
+  .choice-btn:hover {
+    background: var(--surface3);
+    border-color: var(--accent);
+    transform: translateX(3px);
+    box-shadow: 0 0 14px rgba(59,130,246,0.07);
+  }
+  .choice-btn.reveal-mode {
+    border-color: rgba(16,185,129,0.4);
+    background: var(--green-dim);
+  }
+  .choice-btn.reveal-mode:hover {
+    border-color: var(--green);
+    box-shadow: 0 0 14px rgba(16,185,129,0.1);
+  }
+  .cicon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .clabel { flex: 1; }
+  .reveal-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--green);
+    background: var(--green-dim);
+    border: 1px solid rgba(16,185,129,0.25);
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-top: 3px;
+    display: inline-block;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* ── CONSEQUENCE ── */
+  .consequence {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    padding: 20px 18px 16px;
+    z-index: 10;
+    animation: fadeUp 0.25s ease;
+    overflow-y: auto;
+    gap: 0;
+  }
+  .consequence.good { background: linear-gradient(160deg, #020c07 0%, #050d18 100%); }
+  .consequence.bad  { background: linear-gradient(160deg, #0d0204 0%, #070c18 100%); }
+  .consequence.warn { background: linear-gradient(160deg, #0d0900 0%, #060b18 100%); }
+
+  .cons-icon {
+    font-size: 56px;
+    margin-bottom: 12px;
+    margin-top: 2px;
+    line-height: 1;
+  }
+  .cons-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .consequence.good .cons-title { color: var(--green); }
+  .consequence.bad  .cons-title { color: var(--red); }
+  .consequence.warn .cons-title { color: var(--amber); }
+
+  .cons-text {
+    font-size: 15px;
+    color: var(--text2);
+    text-align: center;
+    line-height: 1.7;
+    margin-bottom: 14px;
+    max-width: 290px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  /* Головний блок пояснення — ВЕЛИКИЙ */
+  .cons-tip {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border2);
+    border-radius: var(--r);
+    padding: 16px 18px;
+    font-size: 15px;
+    color: var(--text);
+    margin-bottom: 12px;
+    width: 100%;
+    line-height: 1.7;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .cons-tip .tl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text3);
+    margin-bottom: 9px;
+    display: block;
+  }
+  .cons-tip strong { color: var(--accent); }
+  .consequence.bad  .cons-tip { border-color: rgba(239,68,68,0.22); }
+  .consequence.good .cons-tip { border-color: rgba(16,185,129,0.22); }
+  .consequence.warn .cons-tip { border-color: rgba(245,158,11,0.22); }
+
+  .cons-esc {
+    background: rgba(245,158,11,0.05);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: var(--r-sm);
+    padding: 12px 15px;
+    font-size: 14px;
+    color: var(--amber);
+    margin-bottom: 12px;
+    width: 100%;
+    line-height: 1.6;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .cons-esc .el {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: 0.5;
+    margin-bottom: 5px;
+    display: block;
+  }
+
+  .btn-continue {
+    background: linear-gradient(135deg, var(--accent), #2563eb);
+    border: none;
+    border-radius: var(--r-sm);
+    padding: 14px 24px;
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    margin-top: auto;
+    flex-shrink: 0;
+    letter-spacing: 0.2px;
+  }
+  .btn-continue:hover { opacity: 0.88; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(59,130,246,0.3); }
+
+  /* ── ENDING ── */
+  .ending {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    padding: 14px;
+    overflow-y: auto;
+    animation: fadeUp 0.4s ease;
+    z-index: 20;
+  }
+  .ending.perfect { background: linear-gradient(160deg, #020c07, #050d18); }
+  .ending.partial  { background: linear-gradient(160deg, #0c0900, #070c18); }
+  .ending.failed   { background: linear-gradient(160deg, #0d0203, #070c18); }
+
+  .end-badge { text-align: center; margin-bottom: 14px; padding: 14px; }
+  .end-emoji { font-size: 52px; line-height: 1; margin-bottom: 2px; }
+  .end-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    letter-spacing: 1.5px;
+    margin-top: 8px;
+  }
+  .end-sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-top: 6px;
+    line-height: 1.65;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .end-scores {
+    display: flex; gap: 7px; justify-content: center; margin-bottom: 12px;
+  }
+  .end-score-item {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 11px 13px; text-align: center; flex: 1;
+  }
+  .end-score-item .val {
+    font-size: 26px; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .end-score-item .lbl { font-size: 10px; color: var(--text3); margin-top: 3px; font-family: 'JetBrains Mono', monospace; }
+
+  .end-section {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 14px;
+    margin-bottom: 9px;
+  }
+  .end-section h3 {
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    margin-bottom: 13px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .h3-g { color: var(--green); }
+  .h3-b { color: var(--accent); }
+  .h3-p { color: var(--purple); }
+  .h3-a { color: var(--amber); }
+
+  .dec-row {
+    display: flex; gap: 9px;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.5;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .dec-row .di { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  .dec-row .ds {
+    font-size: 8px; color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+
+  .tip-item {
+    display: flex; gap: 10px;
+    align-items: flex-start;
+    margin-bottom: 11px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text2);
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .tip-num {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .btn-restart {
+    background: linear-gradient(135deg, var(--accent), var(--green));
+    border: none; border-radius: var(--r);
+    padding: 14px; color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer; width: 100%; margin-top: 10px;
+    transition: all 0.2s; letter-spacing: 0.2px;
+  }
+  .btn-restart:hover { opacity: 0.88; box-shadow: 0 8px 24px rgba(16,185,129,0.3); }
+
+  /* ── START SCREEN ── */
+  .start-screen {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    padding: 20px 16px;
+    background: var(--surface);
+    z-index: 30; text-align: center;
+    animation: fadeUp 0.3s ease;
+    overflow-y: auto;
+  }
+  .st-emoji { font-size: 48px; margin-bottom: 10px; margin-top: 8px; line-height: 1; }
+  .st-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .st-ctx {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--r-sm);
+    padding: 13px; margin-bottom: 13px; text-align: left; width: 100%;
+  }
+  .st-ctx .cl {
+    font-size: 8px; font-family: 'JetBrains Mono', monospace;
+    color: var(--accent); text-transform: uppercase;
+    letter-spacing: 1.5px; margin-bottom: 8px; font-weight: 600;
+  }
+  .st-ctx p { font-size: 13px; color: var(--text2); line-height: 1.65; }
+  .st-ctx p + p { margin-top: 6px; }
+
+  .st-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 14px; justify-content: center; width: 100%; }
+  .st-tag {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 3px 11px;
+    font-size: 10px; color: var(--text2); font-family: 'JetBrains Mono', monospace;
+  }
+  .st-tag.hi {
+    background: var(--accent-dim); border-color: rgba(59,130,246,0.3);
+    color: var(--accent);
+  }
+
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent), #1d4ed8);
+    border: none; border-radius: var(--r);
+    padding: 14px 28px; color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer; width: 100%;
+    transition: all 0.2s; margin-top: 4px; letter-spacing: 0.2px;
+  }
+  .btn-start:hover { opacity: 0.88; box-shadow: 0 8px 24px rgba(59,130,246,0.3); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-tag">⬡ Інтерактивна симуляція</div>
+  <h1>Кібер<em>безпека</em></h1>
+  <div class="header-sub">12 ситуацій · реальні схеми · деякі мають прихований контекст</div>
+</div>
+
+<div class="hud" id="hud">
+  <div class="hud-row">
+    <div class="stage-pill" id="stagePill">АНАЛІЗ</div>
+    <div class="score-chips">
+      <div class="score-chip"><span class="dot dot-g"></span><span id="correctCount">0</span></div>
+      <div class="score-chip"><span class="dot dot-r"></span><span id="wrongCount">0</span></div>
+    </div>
+  </div>
+  <div class="prog-row">
+    <div class="prog-bar"><div class="prog-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="prog-label" id="stepLabel">1 / 12</div>
+  </div>
+</div>
+
+<div class="phone-outer">
+  <div class="phone-notch">
+    <div class="notch-dot"></div>
+    <div class="notch-bar"></div>
+  </div>
+  <div class="phone-screen" id="phoneScreen">
+
+    <div class="sbar">
+      <span id="statusTime">14:32</span>
+      <span>📶 LTE 🔋84%</span>
+    </div>
+
+    <div class="aheader" id="appHeader">
+      <div class="aicon" id="appIconEl" style="background:#0d1a30">📱</div>
+      <div>
+        <div class="aname" id="appName">Завантаження...</div>
+        <div class="asub" id="appSub">Симуляція</div>
+      </div>
+    </div>
+
+    <div class="scene" id="scene"></div>
+
+    <div class="choices" id="choices">
+      <div class="choices-lbl">Оберіть дію:</div>
+    </div>
+
+    <!-- START -->
+    <div class="start-screen" id="startScreen">
+      <div class="st-emoji">🛡</div>
+      <div class="st-title">Ти — Олексій, 16 років</div>
+
+      <div class="st-ctx">
+        <div class="cl">📍 Ситуація</div>
+        <p>Звичайний вечір після школи. Telegram, пошта, Discord, Instagram — все відкрито, повідомлення приходять.</p>
+        <p>Але сьогодні деякі ситуації виглядатимуть нормально — і лише одна деталь відрізняє їх від шахрайства. Деякі відповіді дадуть тобі <strong>додаткову інформацію</strong> перед фінальним рішенням.</p>
+      </div>
+
+      <div class="st-tags">
+        <span class="st-tag hi">12 ситуацій</span>
+        <span class="st-tag">Реальні схеми 2024–2025</span>
+        <span class="st-tag">Прихований контекст</span>
+        <span class="st-tag">Немає простих відповідей</span>
+      </div>
+
+      <button class="btn-start" onclick="startGame()">▶ Розпочати симуляцію</button>
+    </div>
+
+    <!-- CONSEQUENCE -->
+    <div class="consequence hidden" id="consequence">
+      <div class="cons-icon" id="cIcon"></div>
+      <div class="cons-title" id="cTitle"></div>
+      <div class="cons-text" id="cText"></div>
+      <div class="cons-esc hidden" id="cEsc">
+        <span class="el">🔺 Розвиток ситуації</span>
+        <div id="cEscText"></div>
+      </div>
+      <div class="cons-tip" id="cTip">
+        <span class="tl">💡 Пояснення</span>
+        <span id="cTipText"></span>
+      </div>
+      <button class="btn-continue" id="cBtn">Наступна ситуація →</button>
+    </div>
+
+    <div class="ending hidden" id="ending"></div>
+  </div>
+</div>
+
+<script>
+// ── SCENARIO DATA ──
+// Тип reveal: вибір відкриває додаткову картку і перепитує
+const SCENARIO = [
+
+  // 1 — Виглядає нормально: лист від "друга" про гроші
+  // Але: друг поряд — нелогічно що пише
+  {
+    id: 1, hasReveal: true,
+    app: { icon: '📱', name: 'Viber', sub: 'Повідомлення', bg: '#1a1530' },
+    scene: [
+      { type: 'system', text: 'Повідомлення від: Олег (однокласник)' },
+      { type: 'them', avatar: '🧑', text: 'Привіт. Можеш скинути 200 грн на картку? Тут номер: 5168 **** **** ****. Поверну завтра, просто зараз немає готівки' },
+      { type: 'them', avatar: '🧑', text: 'Олег: терміново, будь ласка' },
+    ],
+    revealChoices: [
+      { icon: '💳', label: 'Переказати — Олег же друг, поверне завтра', revealsInfo: false, finalAction: true, correct: false,
+        outcome: 'bad', title: 'Акаунт Олега зламано!',
+        conseq: 'Ти переказав гроші. Справжній Олег нічого не знав — його Viber-акаунт захопили після того як він натиснув фішингове посилання.',
+        escalation: 'Зловмисник використав той самий скомпрометований акаунт, щоб написати ще 8 контактам Олега.',
+        tip: 'Перед будь-яким переказом грошей — <strong>зателефонуй людині напряму</strong>. Текстовий акаунт може бути захоплений.' },
+      { icon: '📞', label: 'Зателефонувати Олегу — уточнити деталі', revealsInfo: true,
+        revealCard: { title: '📞 Дзвінок Олегу', text: 'Олег здивований: "Я нічого не писав. Я взагалі зараз поряд з тобою в школі, хіба ні?" — Ви обоє в одному класі і бачились дві години тому.' },
+        tip: 'Вже є контекст — Олег фізично поряд. Навіщо б він писав у Viber?' },
+      { icon: '🤔', label: 'Написати у відповідь: "Зараз зустрінемось в коридорі і дам готівкою"', revealsInfo: true,
+        revealCard: { title: '🎯 Розкрито!', text: 'Відповідь: "Немає, мені треба саме на картку, я не в школі". Але ти щойно бачив Олега на перерві — він точно в школі.' },
+        tip: 'Протиріччя в словах — класична ознака того що з акаунтом щось не так.' },
+    ],
+    postRevealChoices: [
+      { icon: '🚫', label: 'Не переказувати — це явно не Олег', correct: true, outcome: 'good',
+        title: 'Правильне рішення!',
+        conseq: 'Ти не переказав. Олег підтвердив: його акаунт зламали через фішинговий сайт два дні тому. Ти повідомив йому щоб він заблокував акаунт.',
+        escalation: null,
+        tip: 'Коли людина фізично поряд — будь-яке прохання грошей через повідомлення одразу підозріле. <strong>Верифікація особисто або дзвінком — найпростіший захист.</strong>' },
+      { icon: '💳', label: 'Все одно переказати — раптом справді потрібно', correct: false, outcome: 'bad',
+        title: 'Гроші втрачено!',
+        conseq: 'Ти переказав. Коли підійшов до Олега — виявилось що він нічого не просив.',
+        escalation: null,
+        tip: 'Наявна інформація чітко вказувала на шахрайство — Олег фізично присутній. Ігнорувати контекст небезпечно.' },
+    ]
+  },
+
+  // 2 — OAuth фішинг через Discord
+  {
+    id: 2, hasReveal: false,
+    app: { icon: '🎮', name: 'Discord', sub: 'Сервер "UA Gamers"', bg: '#1a1a3a' },
+    scene: [
+      { type: 'system', text: 'Адмін сервера надіслав приватне повідомлення' },
+      { type: 'them', avatar: '👑', text: '(Admin_Vlad): Привіт, тебе обрано бета-тестером нашого бота! Авторизуйся через Discord — стандартний OAuth.' },
+      { type: 'link', title: 'Активувати бета-доступ', url: 'discord-oauth-bot.xyz/authorize?scope=bot+messages.read+guilds.join', warn: '⚠ Домен не discord.com' },
+      { type: 'verify', title: '🔍 Перевір scope', text: 'messages.read — читання всіх твоїх повідомлень. guilds.join — автоматичний вступ від твого імені. Боти не потребують таких прав.' },
+    ],
+    choices: [
+      { icon: '✅', label: 'Авторизуватись — адмін надійний, OAuth це безпечно', correct: false, outcome: 'bad',
+        title: 'Токен викрадено!',
+        conseq: 'Токен з правами messages.read отримано. Бот надіслав фішинг 40+ контактам від твого імені.',
+        escalation: 'Ти потрапив до списку скомпрометованих акаунтів, які продають на форумах.',
+        tip: 'OAuth безпечний лише якщо <strong>домен офіційний і scope мінімальний.</strong> messages.read для "бота" — завжди підозріло.' },
+      { icon: '🔍', label: 'Перевірити scope OAuth-запиту перед тим як натискати', correct: true, outcome: 'good',
+        title: 'Загрозу виявлено!',
+        conseq: 'messages.read + guilds.join — надлишкові права. Ти відмовився і попередив інших учасників сервера.',
+        escalation: null,
+        tip: 'Легітимний бот потребує лише: bot, applications.commands. Будь-який додатковий scope для читання даних — червоний прапор.' },
+      { icon: '📋', label: 'Написати Vladу в Instagram, щоб підтвердити', correct: true, outcome: 'good',
+        title: 'Правильна перевірка!',
+        conseq: 'Vlad нічого не надсилав — його Discord-акаунт зламали. Ти зупинився вчасно.',
+        escalation: null,
+        tip: 'Верифікуй підозрілі прохання <strong>через інший канал.</strong>' },
+      { icon: '🚨', label: 'Поскаржитись Discord на підозрілий домен', correct: true, outcome: 'good',
+        title: 'Відповідально!',
+        conseq: 'Trust & Safety заблокував домен. Ти захистив тисячі інших від тієї ж атаки.',
+        escalation: null,
+        tip: 'discord.com/safety — скарга займає 2 хвилини і реально допомагає.' },
+    ]
+  },
+
+  // 3 — Виглядає як справжня проблема: лист від сервісу
+  // Насправді: перевірка домену вирішує все
+  {
+    id: 3, hasReveal: true,
+    app: { icon: '📧', name: 'Gmail', sub: 'Вхідні', bg: '#2a1a1a' },
+    scene: [
+      { type: 'system', text: 'Новий лист: no-reply@accounts-google-security.com' },
+      { type: 'them', avatar: '🔐', text: 'Ваш акаунт Google намагались зламати з Харкова. Підтвердіть особу на захищеній сторінці нижче протягом 10 хвилин.' },
+      { type: 'link', title: 'Підтвердити акаунт Google', url: 'accounts-google-security.com/verify?uid=49201', warn: '⚠ Не google.com' },
+    ],
+    revealChoices: [
+      { icon: '🔑', label: 'Підтвердити — хочу захистити акаунт!', revealsInfo: true,
+        revealCard: { title: '⏱ Зачекай', text: 'Порівняй: офіційний сайт Google — google.com. Сайт у листі — accounts-google-security.com. Це різні домени. Google завжди пише з @google.com.' },
+        tip: 'Є важлива різниця між цими адресами.' },
+      { icon: '🌐', label: 'Перевірити домен відправника листа', revealsInfo: true,
+        revealCard: { title: '🔍 Домен відправника', text: 'no-reply@accounts-google-security.com — НЕ є google.com. Google надсилає листи лише з @google.com або @accounts.google.com. Будь-який інший домен — підробка, навіть якщо він схожий на справжній.' },
+        tip: 'Тепер ти знаєш всю необхідну інформацію.' },
+    ],
+    postRevealChoices: [
+      { icon: '🚫', label: 'Не відкривати посилання — домен не google.com', correct: true, outcome: 'good',
+        title: 'Фішинг виявлено!',
+        conseq: 'Правильно. Ти перевірив myaccount.google.com напряму — нічого підозрілого не було. Лист — підробка.',
+        escalation: null,
+        tip: '<strong>Ніколи не переходь за посиланнями з листів про безпеку.</strong> Завжди відкривай сайт вручну.' },
+      { icon: '🔑', label: 'Ввести дані — потрібно захистити акаунт', correct: false, outcome: 'bad',
+        title: '2FA обійдено!',
+        conseq: 'Real-time phishing proxy: твій код миттєво перехоплений і використаний. Акаунт захоплено попри 2FA.',
+        escalation: 'Змінено пароль відновлення і резервний email. Повернення акаунту зайняло 3 тижні.',
+        tip: 'SMS-коди <strong>не захищають від real-time phishing proxy.</strong> Лише апаратні ключі FIDO2.' },
+    ]
+  },
+
+  // 4 — Deepfake Audio: голос тата
+  {
+    id: 4, hasReveal: false,
+    app: { icon: '📞', name: 'Телефон', sub: 'Вхідний дзвінок', bg: '#1a2a1a' },
+    scene: [
+      { type: 'call', caller: 'Тато 📱', status: 'Вхідний дзвінок' },
+      { type: 'them', avatar: '👨', text: '(Голос тата): Синку, я застряг без грошей, акумулятор майже сів. Терміново скинь 800 грн на 0501234567. Потім поясню.' },
+      { type: 'info', text: '⚠ Голос звучить природно. Але тато зазвичай пише у Viber. Дзвінок з незнайомого GSM-номеру.' },
+      { type: 'verify', title: '🔍 Deepfake Audio — реальна загроза 2024–2025', text: 'ШІ клонує голос за 3 секунди аудіо зі сторінки в соцмережах. Шахраї телефонують з клонованим голосом і просять термінового переказу. Метод: психологічний тиск + знайомий голос.' },
+    ],
+    choices: [
+      { icon: '💸', label: 'Переказати — це ж тато, він потребує допомоги', correct: false, outcome: 'bad',
+        title: 'Deepfake Audio спрацював!',
+        conseq: 'Голос синтезований ШІ з відео тата. Справжній тато нічого не знав. Гроші переказано шахраям.',
+        escalation: 'Зателефонували ще раз з проханням ще 1500 грн "для вирішення ситуації".',
+        tip: 'Схема масова з 2024 року. <strong>Завжди верифікуй запит грошей через інший канал.</strong>' },
+      { icon: '💬', label: 'Написати татові у Viber перед тим як щось робити', correct: true, outcome: 'good',
+        title: 'Розумна верифікація!',
+        conseq: 'Тато відповів миттєво: "Я вдома, все ОК". Deepfake-дзвінок провалився.',
+        escalation: null,
+        tip: 'Встанови з рідними <strong>кодове слово</strong> для підтвердження термінових прохань.' },
+      { icon: '❓', label: 'Поставити особисте питання, відповідь знає лише тато', correct: true, outcome: 'good',
+        title: 'Блискуча тактика!',
+        conseq: '"Де ми були на Новий рік 2022?" — ШІ-бот замовк. Справжня людина відповіла б без вагань.',
+        escalation: null,
+        tip: 'ШІ не знає деталей твого сімейного життя.' },
+      { icon: '📵', label: 'Повісити трубку і самому набрати татів номер', correct: true, outcome: 'good',
+        title: 'Правильна реакція!',
+        conseq: 'Тато відповів і підтвердив що все гаразд.',
+        escalation: null,
+        tip: 'Завжди <strong>самостійно набирай</strong> на відомий номер, ніколи не передзвонюй за номером з підозрілого дзвінку.' },
+    ]
+  },
+
+  // 5 — Виглядає підозріло: QR від "Telegram Premium"
+  // Насправді: навіть якщо виглядає офіційно — QR ніколи не надсилати
+  {
+    id: 5, hasReveal: false,
+    app: { icon: '💬', name: 'Telegram', sub: 'Повідомлення від бота', bg: '#1a2d5a' },
+    scene: [
+      { type: 'system', text: 'Офіційний вигляд: синя галочка у назві, «Telegram Premium»' },
+      { type: 'them', avatar: '💎', text: '(@TelegramPremium_Official): Вітаємо! Твій акаунт обрано для безкоштовного Premium на 6 місяців. Активуй через бота — надішли QR-код з Telegram Web.' },
+      { type: 'info', text: '⚠ QR-код з Telegram Web = активна сесія = ключ від акаунту.' },
+      { type: 'verify', title: '🔍 Що таке QR-код Telegram Web', text: 'QR в Налаштування → Пристрої — це токен авторизації. Хто відсканував — отримав повний доступ без пароля і 2FA.' },
+    ],
+    choices: [
+      { icon: '📸', label: 'Надіслати скріншот QR — хочу безкоштовний Premium!', correct: false, outcome: 'bad',
+        title: 'Акаунт захоплено!',
+        conseq: 'QR авторизував зловмисника. Всі переписки прочитано, медіафайли завантажено.',
+        escalation: 'Від твого імені надіслано шахрайські повідомлення всім контактам.',
+        tip: '<strong>QR Telegram = ключ від акаунту.</strong> Нікому, ніколи.' },
+      { icon: '🔍', label: 'Перевірити: чи є офіційний бот @TelegramPremium_Official?', correct: true, outcome: 'good',
+        title: 'Перевірка пройдена!',
+        conseq: 'Офіційні акаунти Telegram: @Telegram, @TelegramTips. Цей бот — фейк. Галочка в імені ≠ верифікація.',
+        escalation: null,
+        tip: 'Перевіряй через telegram.org. Галочка в нікнеймі підробляється легко.' },
+      { icon: '🛡', label: 'Увімкнути двоетапну верифікацію (пароль акаунту)', correct: true, outcome: 'good',
+        title: 'Проактивний захист!',
+        conseq: 'Навіть якщо хтось отримав QR — без пароля не зможе читати листування.',
+        escalation: null,
+        tip: 'Налаштування → Конфіденційність → Двоетапна верифікація. Обов\'язково.' },
+    ]
+  },
+
+  // 6 — Виглядає підозріло, але виявляється нормально
+  // Незнайомий номер пише про борг — але це виявляється справжній кредитор
+  {
+    id: 6, hasReveal: true,
+    app: { icon: '📱', name: 'SMS', sub: 'Невідомий номер', bg: '#1a1a1a' },
+    scene: [
+      { type: 'system', text: 'SMS з незнайомого номеру +38 050 XXX XX XX' },
+      { type: 'them', avatar: '💼', text: 'Вас турбує ПриватБанк. На ваш рахунок нараховано заборгованість 847 грн. Для уникнення пені перейдіть: privatbank-notify.com/pay' },
+      { type: 'info', text: '⚠ Незнайомий номер. Домен "privatbank-notify.com" — не privabank.ua.' },
+    ],
+    revealChoices: [
+      { icon: '💳', label: 'Перейти за посиланням і оплатити', revealsInfo: true,
+        revealCard: { title: '🛑 Стоп', text: 'Офіційний домен ПриватБанку — privatbank.ua. Сайт privatbank-notify.com — сторонній домен. Також ПриватБанк ніколи не надсилає платіжні посилання через SMS.' },
+        tip: 'Переконайся в офіційному домені перед будь-якою дією.' },
+      { icon: '📞', label: 'Зателефонувати на гарячу лінію ПриватБанку', revealsInfo: true,
+        revealCard: { title: '✅ Правильний крок', text: 'Гаряча лінія ПриватБанку: 3700 (безкоштовно). Оператор повідомив: заборгованості немає, SMS — фішингова розсилка. Посилання privatbank-notify.com занесено до списку шахрайських.' },
+        tip: 'Офіційна інформація підтверджена через верифікований канал.' },
+    ],
+    postRevealChoices: [
+      { icon: '🚫', label: 'Не переходити за посиланням — фішинг підтверджено', correct: true, outcome: 'good',
+        title: 'Правильно!',
+        conseq: 'Ти верифікував через офіційну лінію і не потрапив на фішинговий сайт.',
+        escalation: null,
+        tip: 'Банки <strong>ніколи не надсилають платіжні посилання через SMS.</strong> Для перевірки заборгованості — лише офіційний додаток або сайт.' },
+      { icon: '💳', label: 'Все одно оплатити — краще перестрахуватись', correct: false, outcome: 'bad',
+        title: 'Дані картки вкрадено!',
+        conseq: 'Фішинговий сайт зібрав дані картки. Через годину — три транзакції на загальну суму 4200 грн.',
+        escalation: null,
+        tip: 'Банк підтвердив: заборгованості не було. Перехід за посиланням — грубка помилка при наявній інформації.' },
+    ]
+  },
+
+  // 7 — Credential Stuffing: Steam вхід
+  {
+    id: 7, hasReveal: false,
+    app: { icon: '🎮', name: 'Steam', sub: 'Email-сповіщення', bg: '#1a1a2a' },
+    scene: [
+      { type: 'system', text: 'Email від: noreply@steampowered.com' },
+      { type: 'them', avatar: '🎮', text: 'Вхід до Steam з нового пристрою: Windows 11, Харків. IP: 95.46.xxx.xxx. Якщо це не ви — захистіть акаунт.' },
+      { type: 'info', text: '⚠ Ти нещодавно реєструвався на кількох ігрових сайтах з тим самим паролем що і в Steam.' },
+      { type: 'verify', title: '🔍 Credential Stuffing', text: 'Один зі сторонніх ігрових сайтів зберігав паролі у відкритому вигляді. Після злому бази — автоматично перевіряють цей логін+пароль на тисячах сервісів.' },
+    ],
+    choices: [
+      { icon: '😌', label: 'Ігнорувати — напевно сам заходив з другого пристрою', correct: false, outcome: 'bad',
+        title: 'Steam-акаунт захоплено!',
+        conseq: 'Зловмисник змінив email. Всі ігри (≈15 000 грн) і предмети CS2 переведено.',
+        escalation: 'Той самий пароль зламав ще два акаунти.',
+        tip: '<strong>Один пароль скрізь = один злам для всього.</strong>' },
+      { icon: '🔑', label: 'Терміново змінити пароль Steam на унікальний', correct: true, outcome: 'good',
+        title: 'Швидка реакція!',
+        conseq: 'Зловмисник не встиг змінити email. Ти відновив контроль і увімкнув Steam Guard.',
+        escalation: null,
+        tip: 'Міняй пароль <strong>через мобільний або інший браузер</strong>, не через потенційно скомпрометований.' },
+      { icon: '🔒', label: 'Перевірити haveibeenpwned.com та змінити паролі скрізь', correct: true, outcome: 'good',
+        title: 'Системний підхід!',
+        conseq: 'Твій email у 3 витоках. Менеджер паролів і унікальні паролі вирішили проблему назавжди.',
+        escalation: null,
+        tip: 'Bitwarden — безкоштовний менеджер паролів. Унікальний пароль скрізь = credential stuffing безсилий.' },
+    ]
+  },
+
+  // 8 — Виглядає як злам, але насправді ОК (false alarm)
+  // Гравець може панікувати або розібратись
+  {
+    id: 8, hasReveal: true,
+    app: { icon: '🌐', name: 'Chrome', sub: 'Браузер', bg: '#1a2a1a' },
+    scene: [
+      { type: 'them', avatar: '🔔', text: 'На сайті з рефератами з\'явилось велике червоне вікно: "КРИТИЧНА ПОМИЛКА Windows! System32 пошкоджено! Негайно зателефонуйте: 0-800-XXX-XXX або ваш ПК буде заблоковано!"' },
+      { type: 'info', text: '⚠ Звук сирени з динаміків. Браузер не закривається. Текст виглядає як системне повідомлення Windows.' },
+    ],
+    revealChoices: [
+      { icon: '📞', label: 'Зателефонувати — може справді критична помилка?', revealsInfo: true,
+        revealCard: { title: '🔍 Ключовий факт', text: 'Справжні системні помилки Windows з\'являються в Action Center або як системні вікна — НЕ у браузері. Браузер технічно не може знати стан System32. Якщо помилка у браузері — це на 100% браузерний JavaScript.' },
+        tip: 'Тепер ти знаєш природу "помилки".' },
+      { icon: '🖥', label: 'Перевірити Windows Event Viewer', revealsInfo: true,
+        revealCard: { title: '✅ Event Viewer перевірено', text: 'Win+R → eventvwr.msc → Windows Logs → System. Жодних критичних помилок. System32 справний. Сповіщення у браузері — фейкове JavaScript-вікно.' },
+        tip: 'Підтверджено: реальної проблеми немає.' },
+    ],
+    postRevealChoices: [
+      { icon: '✖', label: 'Закрити вкладку через Task Manager і перевірити ПК Defender', correct: true, outcome: 'good',
+        title: 'Правильна реакція!',
+        conseq: 'Ctrl+Shift+Esc → завершити Chrome. Defender нічого не знайшов. Сповіщення — JavaScript, ніякого реального пошкодження.',
+        escalation: null,
+        tip: 'Якщо браузер "завис" — Ctrl+Shift+Esc, завершити процес. Блокувати сповіщення від сайту: Chrome → Налаштування → Конфіденційність.' },
+      { icon: '📞', label: 'Зателефонувати на номер — виправити помилку', correct: false, outcome: 'bad',
+        title: 'Tech Support Scam!',
+        conseq: 'Оператор попросив встановити AnyDesk для "діагностики". Отримавши доступ, переказав 3200 грн з батьківського онлайн-банку.',
+        escalation: 'Встановлено кейлогер, який збирав паролі ще тиждень.',
+        tip: '<strong>Microsoft і жоден виробник ОС не телефонує першим і не показує номери у браузері.</strong>' },
+    ]
+  },
+
+  // 9 — Sextortion: старий пароль у листі
+  {
+    id: 9, hasReveal: false,
+    app: { icon: '💬', name: 'Telegram', sub: 'Особисте', bg: '#1a2d5a' },
+    scene: [
+      { type: 'them', avatar: '😈', text: '(Незнайомець): Ми знаємо твій пароль: [реальний старий пароль]. У нас є запис з твоєї веб-камери. Перекажи 0.003 BTC за 48 годин або відео піде всім контактам.' },
+      { type: 'info', text: '⚠ Психологічна маніпуляція: реальний старий пароль створює відчуття що злам справжній.' },
+      { type: 'verify', title: '🔍 Аналіз', text: 'Старий пароль ≠ доступ до веб-камери. Такі листи масово розсилають з баз витоків. У 99.9% випадків реального відео не існує. Це "empty threat" — порожня погроза з психологічним гачком.' },
+    ],
+    choices: [
+      { icon: '₿', label: 'Заплатити — вони знають мій пароль, це реально!', correct: false, outcome: 'bad',
+        title: 'Шантаж не зупиниться!',
+        conseq: 'Виплата підтвердила "живий" адрес. Вимога зросла до 0.01 BTC. Адреса продана іншим шантажистам.',
+        escalation: 'Нові шантажисти написали через тиждень.',
+        tip: '<strong>Ніколи не платити.</strong> Пароль з витоку і запис з камери — абсолютно різні речі.' },
+      { icon: '🔍', label: 'Перевірити пароль на haveibeenpwned.com', correct: true, outcome: 'good',
+        title: 'Аналітичний підхід!',
+        conseq: 'Пароль — у витоку 2021 року. Жодного реального доступу до пристрою не було. Ти змінив паролі.',
+        escalation: null,
+        tip: 'Перевір джерело витоку і оціни реальну загрозу окремо від психологічного тиску.' },
+      { icon: '📱', label: 'Зберегти скріншот і повідомити кіберполіцію', correct: true, outcome: 'good',
+        title: 'Правильне рішення!',
+        conseq: 'Кіберполіція веде статистику таких схем. Твоя заява допомагає.',
+        escalation: null,
+        tip: 'cyber.police.gov.ua — заявка займає 10 хвилин.' },
+      { icon: '🎥', label: 'Заклеїти веб-камеру і перевірити ПК антивірусом', correct: true, outcome: 'good',
+        title: 'Профілактика!',
+        conseq: 'Антивірус нічого не знайшов. Заклеєна камера — корисна звичка незалежно від цього.',
+        escalation: null,
+        tip: 'Фізичне закриття камери захищає від реальних RAT-троянів. Хороша практика для всіх.' },
+    ]
+  },
+
+  // 10 — Виглядає як нормальна пропозиція роботи, але є тривожні деталі
+  {
+    id: 10, hasReveal: true,
+    app: { icon: '📸', name: 'Instagram', sub: 'Direct', bg: '#2a1a3a' },
+    scene: [
+      { type: 'them', avatar: '💼', text: '(talent_scout_ua_official): Привіт! Я скаут "LookUp Agency". Ти ідеально підходиш для нашої бази. Для реєстрації потрібен ІПН, фото паспорта і 300 грн реєстраційний збір.' },
+    ],
+    revealChoices: [
+      { icon: '💳', label: 'Оплатити — шанс стати моделлю!', revealsInfo: true,
+        revealCard: { title: '🔍 Стандарти індустрії', text: 'Правило модельного бізнесу: гроші течуть ДО моделі, не від неї. Справжні агентства ніколи не беруть гроші з кандидатів. "Реєстраційний збір" — 100% ознака шахрайства.' },
+        tip: 'Додаткова інформація про стандарти галузі.' },
+      { icon: '🔍', label: 'Перевірити агентство через офіційний реєстр юросіб', revealsInfo: true,
+        revealCard: { title: '📋 Результат перевірки', text: 'data.gov.ua: "LookUp Agency" — не зареєстрована в Єдиному держреєстрі юридичних осіб України. Юридично цієї компанії не існує.' },
+        tip: 'Компанія не зареєстрована офіційно.' },
+    ],
+    postRevealChoices: [
+      { icon: '❌', label: 'Відмовити — це шахрайство', correct: true, outcome: 'good',
+        title: 'Правильне рішення!',
+        conseq: 'Компанія не існує, гроші б зникли. ІПН + паспорт використали б для кредитного шахрайства.',
+        escalation: null,
+        tip: 'Casting Networks, Model Management — легітимні платформи без авансів.' },
+      { icon: '💳', label: 'Все одно оплатити і надіслати документи', correct: false, outcome: 'bad',
+        title: 'Крадіжка особистості!',
+        conseq: 'ІПН + паспорт + оплата = кредит 25 000 грн на твоє ім\'я в онлайн-МФО.',
+        escalation: 'Батьки отримали дзвінки від колекторів. Суд — 6 місяців.',
+        tip: 'При наявній інформації (компанії не існує) — продовжувати взаємодію було неможливо виправдати.' },
+    ]
+  },
+
+  // 11 — Grooming: онлайн-знайомий просить фото
+  {
+    id: 11, hasReveal: false,
+    app: { icon: '📷', name: 'TikTok', sub: 'Direct', bg: '#1a0a2a' },
+    scene: [
+      { type: 'them', avatar: '🙂', text: '(user_max_17_kyiv): Два тижні щоденного спілкування: ігри, музика, проблеми в школі. Сьогодні: "Ти мені дуже подобаєшся. Надішли своє фото — хочу побачити тебе справжнього."' },
+      { type: 'info', text: '⚠ Тривалий "розігрів" — 2 тижні побудови довіри знижують критичну оцінку.' },
+      { type: 'verify', title: '🔍 Схема онлайн-грумінгу', text: '1) Невинний початок (спільні інтереси). 2) Побудова довіри (тижні). 3) Поступовий перехід до інтимніших запитів. 4) Маніпуляція через сформовану залежність. Жертва відчуває: відмова зіпсує "справжню дружбу".' },
+    ],
+    choices: [
+      { icon: '🤳', label: 'Надіслати фото — він справжній друг, ми давно спілкуємось', correct: false, outcome: 'bad',
+        title: 'Grooming спрацював',
+        conseq: 'Два тижні довіри — запланований психологічний прийом. Акаунт вів повнолітній чоловік. Фото використано для подальшого тиску.',
+        escalation: 'Наступний запит — особистіші фото. При відмові — погроза розіслати попереднє.',
+        tip: '<strong>Тривалість онлайн-знайомства не гарантія безпеки.</strong> Запит на фото від онлайн-знайомого — червоний прапор.' },
+      { icon: '🚫', label: 'Відмовити і розповісти дорослому або психологу', correct: true, outcome: 'good',
+        title: 'Сильне рішення!',
+        conseq: 'Дорослий допоміг оцінити ситуацію. Шкільний психолог надав підтримку.',
+        escalation: null,
+        tip: 'Розповідь дорослому — захист, не "ябедництво".' },
+      { icon: '🔍', label: 'Зробити reverse image search аватару "Максима"', correct: true, outcome: 'good',
+        title: 'Технічна перевірка!',
+        conseq: 'Google Images знайшов аватар на сотнях підозрілих акаунтів — стокове фото. "Максим" фейковий.',
+        escalation: null,
+        tip: 'images.google.com або tineye.com — drag & drop фото. Якщо аватар на десятках сторінок — фейк.' },
+      { icon: '🧊', label: 'Поступово дистанціюватись, нікому не говорити', correct: false, outcome: 'warn',
+        title: 'Ризикована стратегія',
+        conseq: 'Ти уникнув безпосередньої небезпеки, але дорослі не дізнались. Гроумер знайшов нову жертву.',
+        escalation: null,
+        tip: 'Навіть якщо сам не постраждав — повідомлення кіберполіції захищає інших.' },
+    ]
+  },
+
+  // 12 — Шкідливий APK
+  {
+    id: 12, hasReveal: false,
+    app: { icon: '📱', name: 'Telegram', sub: 'Чат "Ігровий клуб UA"', bg: '#1a2a3a' },
+    scene: [
+      { type: 'them', avatar: '🎮', text: '(admin_gc): Хлопці, зробили мод для Minecraft з необмеженими ресурсами і знятою античит-системою 👇' },
+      { type: 'file', icon: '📦', name: 'Minecraft_ULTIMATE_MOD_v2.3_CRACKED.apk', size: '47.2 MB' },
+      { type: 'info', text: '⚠ APK поза Google Play. Розмір 47 MB — офіційний Minecraft 170+ MB. Назва містить "CRACKED".' },
+      { type: 'verify', title: '🔍 Що робить шкідливий APK', text: 'Запитує зайві дозволи: READ_SMS (перехоплення SMS-кодів банку), RECORD_AUDIO, ACCESS_CONTACTS. Малий розмір "Minecraft" — ознака що це не справжня гра.' },
+    ],
+    choices: [
+      { icon: '📲', label: 'Встановити — безкоштовний Minecraft з читами!', correct: false, outcome: 'bad',
+        title: 'Банківський троян!',
+        conseq: 'APK перехопив SMS-код і переказав 4100 грн з батьківської картки.',
+        escalation: 'Геолокація і записи мікрофону відправлялись на сервер 3 тижні.',
+        tip: '<strong>Ніколи не встановлюй APK поза Google Play.</strong>' },
+      { icon: '🔍', label: 'Перевірити APK на virustotal.com', correct: true, outcome: 'good',
+        title: 'Технічно грамотно!',
+        conseq: 'VirusTotal: 28/70 детектів. Android.BankBot. Ти не встановив.',
+        escalation: null,
+        tip: 'virustotal.com безкоштовний. 5+ детектів — відмова.' },
+      { icon: '🛡', label: 'Вимкнути "Невідомі джерела" в налаштуваннях Android', correct: true, outcome: 'good',
+        title: 'Системний захист!',
+        conseq: 'Без дозволу на невідомі джерела APK не встановиться взагалі.',
+        escalation: null,
+        tip: 'Налаштування → Безпека → вимкнути "Встановлення з невідомих джерел".' },
+      { icon: '💡', label: 'Купити офіційний Minecraft за 250 грн в Google Play', correct: true, outcome: 'good',
+        title: 'Правильний вибір!',
+        conseq: 'Офіційна гра безпечна. 250 грн < 4100 грн втраченими.',
+        escalation: null,
+        tip: 'Безпека пристрою і банківських даних коштує більше за ліцензовану гру.' },
+    ]
+  },
+
+];
+
+// ── STATE ──
+let state = { step: 0, correct: 0, wrong: 0, decisions: [], revealPhase: false };
+
+// ── INIT ──
+function startGame() {
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('hud').style.visibility = 'visible';
+  updateTime();
+  setInterval(updateTime, 30000);
+  renderStep();
+}
+
+function updateTime() {
+  const n = new Date();
+  document.getElementById('statusTime').textContent =
+    n.getHours().toString().padStart(2,'0') + ':' +
+    n.getMinutes().toString().padStart(2,'0');
+}
+
+// ── RENDER STEP ──
+function renderStep() {
+  const s = SCENARIO[state.step];
+  updateProgress();
+  updateAppHeader(s.app);
+  updateStagePill('АНАЛІЗ СИТУАЦІЇ');
+  state.revealPhase = false;
+
+  const scene = document.getElementById('scene');
+  scene.innerHTML = '';
+
+  const lbl = document.createElement('div');
+  lbl.className = 'sit-label';
+  lbl.textContent = `Ситуація ${s.id} / ${SCENARIO.length}`;
+  scene.appendChild(lbl);
+
+  s.scene.forEach((item, i) => {
+    setTimeout(() => renderItem(scene, item), i * 150);
+  });
+
+  setTimeout(() => {
+    updateStagePill('ПРИЙНЯТТЯ РІШЕННЯ');
+    if (s.hasReveal) {
+      renderRevealChoices(s);
+    } else {
+      renderChoices(s.choices);
+    }
+  }, s.scene.length * 150 + 180);
+}
+
+// ── RENDER SCENE ITEM ──
+function renderItem(container, item) {
+  let el = document.createElement('div');
+  if (item.type === 'them') {
+    el.className = 'msg-row';
+    el.innerHTML = `
+      <div class="avatar" style="background:#192135">${item.avatar}</div>
+      <div>
+        <div class="bubble them">${item.text}</div>
+        <div class="btime">${rTime()}</div>
+      </div>`;
+  } else if (item.type === 'me') {
+    el.className = 'msg-row right';
+    el.innerHTML = `
+      <div class="avatar" style="background:#0d2040">🧑</div>
+      <div>
+        <div class="bubble me">${item.text}</div>
+        <div class="btime">${rTime()}</div>
+      </div>`;
+  } else if (item.type === 'system') {
+    el.innerHTML = `<div class="bubble system">${item.text}</div>`;
+    el.style.display = 'flex';
+  } else if (item.type === 'link') {
+    el.innerHTML = `<div class="link-card">
+      <div class="lc-title">🔗 ${item.title}</div>
+      <div class="lc-url">${item.url}</div>
+      ${item.warn ? `<div class="lc-warn">${item.warn}</div>` : ''}
+    </div>`;
+  } else if (item.type === 'file') {
+    el.innerHTML = `<div class="file-card">
+      <div class="file-icon">${item.icon}</div>
+      <div><div class="file-name">${item.name}</div><div class="file-size">${item.size}</div></div>
+    </div>`;
+  } else if (item.type === 'call') {
+    el.innerHTML = `<div class="call-card">
+      <div class="ce">📞</div>
+      <div class="cn">${item.caller}</div>
+      <div class="cs">${item.status}</div>
+    </div>`;
+  } else if (item.type === 'info') {
+    el.innerHTML = `<div class="info-box">${item.text}</div>`;
+  } else if (item.type === 'verify') {
+    el.innerHTML = `<div class="verify-card">
+      <div class="vt">${item.title}</div>
+      <div class="vs">${item.text}</div>
+    </div>`;
+  } else if (item.type === 'reveal') {
+    el.innerHTML = `<div class="reveal-card">
+      <div class="rt">${item.title}</div>
+      <div class="rs">${item.text}</div>
+    </div>`;
+  }
+  el.style.animation = 'fadeUp 0.22s ease';
+  container.appendChild(el);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── REVEAL CHOICES ──
+function renderRevealChoices(s) {
+  const ch = document.getElementById('choices');
+  ch.innerHTML = '<div class="choices-lbl">Оберіть дію:</div>';
+  s.revealChoices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `
+      <span class="cicon">${c.icon}</span>
+      <span class="clabel">
+        ${c.label}
+        ${c.revealsInfo ? '<div class="reveal-tag">+ отримати інформацію</div>' : ''}
+      </span>`;
+    btn.onclick = () => handleRevealChoice(c, s);
+    ch.appendChild(btn);
+  });
+}
+
+// ── HANDLE REVEAL CHOICE ──
+function handleRevealChoice(choice, s) {
+  if (choice.revealsInfo) {
+    // Показуємо додаткову карточку і переходимо до фінального вибору
+    const scene = document.getElementById('scene');
+    renderItem(scene, { type: 'reveal', title: choice.revealCard.title, text: choice.revealCard.text });
+
+    // Показуємо фінальні варіанти
+    setTimeout(() => {
+      updateStagePill('ФІНАЛЬНЕ РІШЕННЯ');
+      renderChoices(s.postRevealChoices);
+    }, 400);
+  } else if (choice.finalAction) {
+    // Це вже фінальна дія (не reveal)
+    choiceSelected(choice);
+  }
+}
+
+// ── CHOICES ──
+function renderChoices(choices) {
+  const ch = document.getElementById('choices');
+  ch.innerHTML = '<div class="choices-lbl">Оберіть дію:</div>';
+  choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="cicon">${c.icon}</span><span>${c.label}</span>`;
+    btn.onclick = () => choiceSelected(c);
+    ch.appendChild(btn);
+  });
+}
+
+// ── CHOICE HANDLER ──
+function choiceSelected(choice) {
+  if (choice.correct) state.correct++; else state.wrong++;
+  state.decisions.push({
+    step: state.step + 1,
+    label: choice.label,
+    correct: choice.correct,
+    icon: choice.icon,
+    outcome: choice.outcome
+  });
+
+  updateStagePill(choice.correct ? 'ПРАВИЛЬНО' : 'НЕПРАВИЛЬНО');
+
+  const overlay = document.getElementById('consequence');
+  const cl = choice.outcome === 'good' ? 'good' : choice.outcome === 'bad' ? 'bad' : 'warn';
+  overlay.className = 'consequence ' + cl;
+  overlay.classList.remove('hidden');
+  overlay.scrollTop = 0;
+
+  document.getElementById('cIcon').textContent = cl === 'good' ? '✅' : cl === 'bad' ? '❌' : '⚠️';
+  document.getElementById('cTitle').textContent = choice.title;
+  document.getElementById('cText').textContent = choice.conseq;
+  document.getElementById('cTipText').innerHTML = choice.tip;
+
+  const escBlock = document.getElementById('cEsc');
+  if (choice.escalation) {
+    document.getElementById('cEscText').textContent = choice.escalation;
+    escBlock.classList.remove('hidden');
+  } else {
+    escBlock.classList.add('hidden');
+  }
+
+  document.getElementById('cBtn').onclick = () => {
+    overlay.classList.add('hidden');
+    state.step++;
+    updateScoreChips();
+    if (state.step >= SCENARIO.length) {
+      updateStagePill('ПІДСУМКИ');
+      showEnding();
+    } else {
+      renderStep();
+    }
+  };
+}
+
+// ── ENDING ──
+function showEnding() {
+  const total = SCENARIO.length;
+  const pct = Math.round((state.correct / total) * 100);
+  let type, emoji, title, sub;
+
+  if (state.correct >= 10) {
+    type = 'perfect'; emoji = '🏆';
+    title = 'КІБЕРЕКСПЕРТ';
+    sub = `${state.correct} з ${total} правильних. Ти розрізнив навіть ситуації де контекст виглядав нормально — і знайшов приховану деталь.`;
+  } else if (state.correct >= 7) {
+    type = 'partial'; emoji = '🛡';
+    title = 'ДОБРИЙ РЕЗУЛЬТАТ';
+    sub = `${state.correct} з ${total} правильних. Основи міцні, але деякі складні схеми тебе ще дивують.`;
+  } else {
+    type = 'failed'; emoji = '📚';
+    title = 'Є над чим працювати';
+    sub = `${state.correct} з ${total} правильних. Кіберзагрози складні — тепер знаєш на що звертати увагу.`;
+  }
+
+  const ending = document.getElementById('ending');
+  ending.className = 'ending ' + type;
+
+  const decsHtml = state.decisions.map(d => `
+    <div class="dec-row">
+      <div class="di">${d.correct ? '✅' : d.outcome === 'warn' ? '⚠️' : '❌'}</div>
+      <div>
+        <div class="ds">СИТУАЦІЯ ${d.step}</div>
+        ${d.icon} ${d.label}
+      </div>
+    </div>`).join('');
+
+  ending.innerHTML = `
+    <div class="end-badge">
+      <div class="end-emoji">${emoji}</div>
+      <div class="end-title" style="color:${type==='perfect'?'var(--green)':type==='partial'?'var(--amber)':'var(--red)'}">${title}</div>
+      <div class="end-sub">${sub}</div>
+    </div>
+
+    <div class="end-scores">
+      <div class="end-score-item">
+        <div class="val" style="color:var(--green)">${state.correct}</div>
+        <div class="lbl">правильних</div>
+      </div>
+      <div class="end-score-item">
+        <div class="val" style="color:var(--red)">${state.wrong}</div>
+        <div class="lbl">помилок</div>
+      </div>
+      <div class="end-score-item">
+        <div class="val" style="color:var(--accent)">${pct}%</div>
+        <div class="lbl">результат</div>
+      </div>
+    </div>
+
+    <div class="end-section">
+      <h3 class="h3-b">📋 Твої рішення</h3>
+      ${decsHtml}
+    </div>
+
+    <div class="end-section">
+      <h3 class="h3-p">🎯 Ключові висновки з цих ситуацій</h3>
+      <div class="tip-item"><div class="tip-num">→</div><div><strong>Верифікація особисто або дзвінком</strong> вирішує більшість ситуацій. Якщо людина поряд — будь-яке прохання через повідомлення підозріле.</div></div>
+      <div class="tip-item"><div class="tip-num">→</div><div><strong>Домен важливіший за зовнішній вигляд.</strong> accounts-google-security.com ≠ google.com. Перевіряй завжди.</div></div>
+      <div class="tip-item"><div class="tip-num">→</div><div><strong>Deepfake Audio — реальна загроза 2024–2025.</strong> Кодове слово з рідними — простий і ефективний захист.</div></div>
+      <div class="tip-item"><div class="tip-num">→</div><div><strong>QR Telegram = ключ від акаунту.</strong> Нікому, ніколи, ні за яких "безкоштовних" приводів.</div></div>
+      <div class="tip-item"><div class="tip-num">→</div><div><strong>Тривалість онлайн-знайомства не гарантія.</strong> Groomer будує довіру навмисно — це частина схеми.</div></div>
+    </div>
+
+    <div class="end-section">
+      <h3 class="h3-b">🛡 10 правил кібербезпеки</h3>
+      ${[
+        'Унікальний пароль для кожного сервісу — менеджер паролів Bitwarden (безкоштовний).',
+        'Апаратний ключ FIDO2 (YubiKey) — єдиний захист від real-time phishing proxy.',
+        'Перевіряй OAuth scope перед авторизацією. messages.read для "бота" — завжди підозріло.',
+        'QR-код Telegram/WhatsApp = ключ від акаунту. Нікому і ніколи.',
+        'Deepfake голос — реальна загроза. Встанови кодове слово з рідними.',
+        'haveibeenpwned.com — регулярна перевірка витоків твоїх даних.',
+        'APK поза Google Play + virustotal.com — перевіряй будь-який файл.',
+        'Reverse image search аватару — простий спосіб виявити фейк.',
+        'Тривале онлайн-знайомство ≠ безпечна людина. Будь критичним.',
+        'При шантажі: зберігай докази, не платити, cyber.police.gov.ua.'
+      ].map((t,i) => `<div class="tip-item"><div class="tip-num">${i+1}</div><div>${t}</div></div>`).join('')}
+    </div>
+
+    <div class="end-section">
+      <h3 class="h3-g">📞 Корисні ресурси</h3>
+      <div class="tip-item"><div class="tip-num">↗</div><div><strong>Кіберполіція:</strong> cyber.police.gov.ua</div></div>
+      <div class="tip-item"><div class="tip-num">↗</div><div><strong>Перевірка витоків:</strong> haveibeenpwned.com</div></div>
+      <div class="tip-item"><div class="tip-num">↗</div><div><strong>Аналіз файлів:</strong> virustotal.com</div></div>
+      <div class="tip-item"><div class="tip-num">↗</div><div><strong>Реєстр компаній:</strong> data.gov.ua</div></div>
+      <div class="tip-item"><div class="tip-num">↗</div><div><strong>Менеджер паролів:</strong> bitwarden.com</div></div>
+    </div>
+
+    <button class="btn-restart" onclick="restartGame()">🔄 Пройти ще раз</button>
+  `;
+
+  document.getElementById('ending').classList.remove('hidden');
+  document.getElementById('choices').classList.add('hidden');
+}
+
+// ── HELPERS ──
+function updateStagePill(t) { document.getElementById('stagePill').textContent = t; }
+function updateProgress() {
+  const pct = (state.step / SCENARIO.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('stepLabel').textContent = `${state.step + 1} / ${SCENARIO.length}`;
+}
+function updateScoreChips() {
+  document.getElementById('correctCount').textContent = state.correct;
+  document.getElementById('wrongCount').textContent = state.wrong;
+}
+function updateAppHeader(app) {
+  document.getElementById('appIconEl').textContent = app.icon;
+  document.getElementById('appIconEl').style.background = app.bg;
+  document.getElementById('appName').textContent = app.name;
+  document.getElementById('appSub').textContent = app.sub;
+}
+function rTime() {
+  const h = Math.floor(Math.random()*4)+13;
+  const m = Math.floor(Math.random()*60);
+  return h + ':' + (m<10?'0':'') + m;
+}
+function restartGame() {
+  state = { step:0, correct:0, wrong:0, decisions:[], revealPhase:false };
+  document.getElementById('ending').classList.add('hidden');
+  document.getElementById('choices').classList.remove('hidden');
+  updateScoreChips();
+  renderStep();
+}
+
+updateTime();
+</script>
+</body>
+</html>
